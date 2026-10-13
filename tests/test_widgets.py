@@ -323,6 +323,33 @@ class StatusFactsTests(unittest.TestCase):
             self.assertGreaterEqual(label.height(), label.heightForWidth(label.width()), key)
         facts.close()
 
+    def test_wrapped_descriptions_get_their_full_height_at_any_width(self):
+        # Keep's Status page at 22 pt: "Stored data is readable and
+        # consistent" needed three lines but its row was sized for two
+        # (cells were top-aligned with setAlignment, which sizes a layout
+        # from its size hint instead of its height for width).
+        original = QFont(APP.font())
+        self.addCleanup(APP.setFont, original)
+        font = QFont(original)
+        font.setPointSize(22)
+        APP.setFont(font)
+        facts = widgets.StatusFacts("Can you get your files back?")
+        facts.addFact("backup", "Backup completed", "Your selected files were saved", when="Today at 8:03 AM")
+        facts.addFact("check", "Integrity checked", "Stored data is readable and consistent", when="Today at 8:03 AM")
+        facts.addFact("recovery", "Recovery tested", "Restore one file using only your passphrase",
+                      action=("Test recovery…", lambda: None))
+        facts.show()
+        self.addCleanup(facts.close)
+        for width in range(640, 1000, 9):
+            facts.resize(width, facts.heightForWidth(width))
+            APP.processEvents()
+            for key, fact in facts.facts.items():
+                label = fact["description"]
+                with self.subTest(width=width, fact=key):
+                    self.assertGreaterEqual(label.height(), label.heightForWidth(label.width()))
+            self.assertEqual(fact["title"].mapTo(facts, fact["title"].rect().topLeft()).y(),
+                             fact["when"].mapTo(facts, fact["when"].rect().topLeft()).y())  # still top-aligned
+
     def test_status_icons_paint_in_every_state(self):
         for state in ("ok", "warning", "error", "never", "info"):
             with self.subTest(state=state):

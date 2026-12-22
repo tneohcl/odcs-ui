@@ -204,7 +204,7 @@ class SettingsTests(unittest.TestCase):
         page.resize(260, 600)
         page.show()
         APP.processEvents()
-        row.setValue("Tested · not yet verified · Synology-DS920plus-Living-Room")  # wraps after it is shown
+        row.setValue("Tested · not yet verified · Synology-DS920plus-Living-Room · offsite copy pending")  # wraps after it is shown
         APP.processEvents()
         self.assertGreater(row.heightForWidth(row.width()), row.sizeHint().height())  # really wraps
         self.assertGreaterEqual(row.height(), row.heightForWidth(row.width()))

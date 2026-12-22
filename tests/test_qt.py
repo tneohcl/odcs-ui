@@ -2,6 +2,8 @@
 import os
 import tempfile
 import unittest
+
+import shiboken6
 from datetime import datetime
 from unittest.mock import patch
 from pathlib import Path
@@ -9,8 +11,8 @@ from pathlib import Path
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PySide6.QtCore import QEvent, QLocale, Qt  # noqa: E402
-from PySide6.QtGui import QColor, QPalette  # noqa: E402
-from PySide6.QtWidgets import QApplication  # noqa: E402
+from PySide6.QtGui import QColor, QFont, QFontMetrics, QPalette  # noqa: E402
+from PySide6.QtWidgets import QApplication, QLineEdit, QPushButton  # noqa: E402
 
 from odcs_ui import color, desktop, theming, timefmt, tokens  # noqa: E402
 
@@ -89,6 +91,59 @@ class Render(unittest.TestCase):
     def test_unknown_token_is_an_error_not_silent(self):
         with self.assertRaises(KeyError):
             theming.render("color: $BG_PANLE;", {"BG_PANEL": "#ffffff"})
+
+
+def _font(points: float) -> QFont:
+    font = QFont(APP.font())
+    font.setPointSizeF(points)
+    return font
+
+
+class SizeTokens(unittest.TestCase):
+    def setUp(self):
+        self._font = QFont(APP.font())
+        self.addCleanup(APP.setFont, self._font)
+        self.addCleanup(APP.setStyleSheet, "")
+
+    def _controller(self):
+        controller = theming.ThemeController(APP, [theming.BASE_QSS], choice="dark")
+        # Registered last, so it runs first: the font restore must not re-apply it.
+        self.addCleanup(shiboken6.delete, controller)
+        return controller
+
+    def test_default_size_keeps_the_old_fixed_values(self):
+        h = QFontMetrics(_font(10)).height()
+        print(f"10 pt h={h}", theming.size_tokens(_font(10)))
+        self.assertEqual(theming.size_tokens(_font(10)),
+                         {"CONTROL_MIN_H": "26px", "VIEW_SWITCH_MIN_H": "22px", "CHECK_SIZE": "16px"})
+
+    def test_large_text_grows_the_controls(self):
+        h = QFontMetrics(_font(18)).height()
+        values = theming.size_tokens(_font(18))
+        print(f"18 pt h={h}", values)
+        self.assertGreater(int(values["CONTROL_MIN_H"][:-2]), 26)
+        self.assertGreater(int(values["CHECK_SIZE"][:-2]), 16)
+
+    def test_buttons_and_fields_stay_taller_than_their_text_at_18pt(self):
+        APP.setFont(_font(18))
+        controller = self._controller()
+        controller.apply()
+        for widget in (QPushButton("Archive"), QLineEdit("x")):
+            widget.ensurePolished()
+            self.assertGreaterEqual(widget.minimumHeight(), widget.fontMetrics().height() + 4)
+
+    def test_changing_the_app_font_reapplies_the_sheet(self):
+        APP.setFont(_font(10))
+        controller = self._controller()
+        controller.apply()
+        self.assertIn("min-height: 26px", APP.styleSheet())
+        APP.setFont(_font(18))
+        expected = theming.size_tokens(_font(18))["CONTROL_MIN_H"]
+        self.assertIn(f"min-height: {expected}", APP.styleSheet())
+
+    def test_base_qss_uses_only_known_tokens(self):
+        text = theming.BASE_QSS.read_text(encoding="utf-8")
+        theming.render(text, theming.build_tokens("light", APP.palette(), font=_font(18)))
 
 
 class Controller(unittest.TestCase):

@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Callable, Iterable, Mapping
 
 from PySide6.QtCore import QEvent, QObject, Qt, Signal
-from PySide6.QtGui import QColor, QIcon, QPalette
+from PySide6.QtGui import QColor, QFont, QFontMetrics, QGuiApplication, QIcon, QPalette
 from PySide6.QtWidgets import QApplication, QWidget
 
 from . import color, desktop, tokens
@@ -77,9 +77,24 @@ def accent_tokens(palette: QPalette, fallback: str) -> dict[str, str]:
     }
 
 
+def size_tokens(font: QFont) -> dict[str, str]:
+    """Control sizes that follow the text size. A QSS min-height becomes the
+    widget's explicit minimum and overrides minimumSizeHint, so a fixed 26px
+    would let controls shrink under their text at large font sizes. At ~10 pt
+    (line height 18) these equal the old fixed 26 / 22 / 16 px."""
+    h = QFontMetrics(font).height()
+    return {
+        "CONTROL_MIN_H": f"{max(26, h + 8)}px",
+        "VIEW_SWITCH_MIN_H": f"{max(22, h + 4)}px",
+        "CHECK_SIZE": f"{max(16, round(h * 0.85))}px",
+    }
+
+
 def build_tokens(theme_name: str, palette: QPalette,
-                 extra: Mapping[str, str] | None = None) -> dict[str, str]:
+                 extra: Mapping[str, str] | None = None,
+                 font: QFont | None = None) -> dict[str, str]:
     values = tokens.theme(theme_name)
+    values.update(size_tokens(font if font is not None else QGuiApplication.font()))
     values.update(accent_tokens(palette, values["ACCENT"]))
     values["ON_ACCENT_IS_DARK"] = "true" if values["TEXT_ON_ACCENT"] == color.DARK_ON_ACCENT else "false"
     if extra:
@@ -184,6 +199,9 @@ class ThemeController(QObject):
         self._busy = False
         app.installEventFilter(self)
         app.styleHints().colorSchemeChanged.connect(lambda *_: self._on_system_change())
+        # A signal, not the event filter: some apps remove the filter (PySide6
+        # 6.11 + WebEngine crash), and control sizes must still follow the font.
+        app.fontChanged.connect(self._on_font_change)
         install_focus_visible(app)
 
     def set_choice(self, choice: str) -> None:
@@ -210,6 +228,9 @@ class ThemeController(QObject):
             self.changed.emit(name, dict(values))
         finally:
             self._busy = False
+
+    def _on_font_change(self, *_) -> None:
+        self.apply()
 
     def _on_system_change(self) -> None:
         # Always re-apply: even with a forced Dark/Light choice, the desktop's

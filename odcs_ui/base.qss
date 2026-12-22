@@ -19,7 +19,7 @@ QToolTip { background: $BG_PANEL; color: $TEXT_PRIMARY; border: 1px solid $BORDE
 
 /* Buttons -------------------------------------------------------------- */
 QPushButton {
-    min-height: 26px;
+    min-height: $CONTROL_MIN_H;
     padding: 0 12px;
     border: 1px solid $BORDER_STRONG;
     border-radius: 4px;
@@ -42,7 +42,7 @@ QPushButton[role="primary"]:disabled { background: $BG_ACCENT_DISABLED; color: $
 /* Toolbar buttons: borderless until hovered, labelled icons. */
 QToolBar { background: $BG_WINDOW; border: none; border-bottom: 1px solid $BORDER; spacing: 6px; padding: 6px 12px; }
 QToolBar QToolButton {
-    min-height: 26px;
+    min-height: $CONTROL_MIN_H;
     padding: 0 8px;
     border: 1px solid transparent;
     border-radius: 4px;
@@ -64,7 +64,7 @@ QLineEdit, QPlainTextEdit, QTextEdit, QSpinBox, QComboBox {
     selection-background-color: $SELECTION_BG;
     selection-color: $TEXT_PRIMARY;
 }
-QLineEdit, QSpinBox, QComboBox { min-height: 26px; padding: 0 8px; }
+QLineEdit, QSpinBox, QComboBox { min-height: $CONTROL_MIN_H; padding: 0 8px; }
 QLineEdit:hover, QSpinBox:hover, QComboBox:hover { border-color: $BORDER_HOVER; }
 QLineEdit[focusVisible="true"], QPlainTextEdit[focusVisible="true"], QTextEdit[focusVisible="true"], QSpinBox[focusVisible="true"], QComboBox[focusVisible="true"] { border-color: $ACCENT; }
 QLineEdit:disabled, QSpinBox:disabled, QComboBox:disabled { background: $BG_CONTROL; color: $TEXT_DISABLED; border-color: $BORDER; }
@@ -72,7 +72,7 @@ QLineEdit:disabled, QSpinBox:disabled, QComboBox:disabled { background: $BG_CONT
 /* Checkboxes: 16 px box, constant border width. Apps set `image` for the
    checked mark (it must contrast with $ACCENT: see ON_ACCENT_IS_DARK). */
 QCheckBox { spacing: 8px; color: $TEXT_PRIMARY; }
-QCheckBox::indicator { width: 16px; height: 16px; border: 1px solid $BORDER_HOVER; border-radius: 4px; background: $BG_FIELD; }
+QCheckBox::indicator { width: $CHECK_SIZE; height: $CHECK_SIZE; border: 1px solid $BORDER_HOVER; border-radius: 4px; background: $BG_FIELD; }
 QCheckBox::indicator:hover { border-color: $ACCENT; }
 QCheckBox::indicator:checked { background: $ACCENT; border-color: $ACCENT; }
 QCheckBox[focusVisible="true"] { color: $TEXT_PRIMARY; }
@@ -109,7 +109,7 @@ QLabel#odcsGroupHeading { color: $TEXT_SECONDARY; font-weight: 600; padding: 0 8
 
 QFrame#odcsViewSwitch { background: $BG_CONTROL; border-radius: 6px; }
 QFrame#odcsViewSwitch QPushButton#odcsSegment {
-    min-height: 22px;
+    min-height: $VIEW_SWITCH_MIN_H;
     padding: 0 14px;
     border: 1px solid transparent;
     border-radius: 4px;

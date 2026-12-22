@@ -73,6 +73,13 @@ and `--odcs-*` CSS custom properties for the web.
 | `TEXT_ON_ACCENT` | Text on accent fills | Black or white, whichever contrasts more with the live accent |
 | `SUCCESS` / `WARNING` / `ERROR` | Status | Always with an icon or word, never color alone |
 
+**Size tokens** follow the app font (`theming.size_tokens`, re-applied when
+`QApplication.setFont` fires `fontChanged`): `CONTROL_MIN_H` (buttons, fields,
+toolbar buttons: `max(26, h+8)`), `VIEW_SWITCH_MIN_H` (`max(22, h+4)`) and
+`CHECK_SIZE` (checkbox indicator: `max(16, 0.85h)`), where `h` is the font's
+line height. Equal to the former fixed 26/22/16 px at ~10 pt. Never hard-code a
+`min-height` on a text control in QSS: it overrides the size hint and cuts text.
+
 Themes: **Dark**, **Light**, **Match System** (default). The WCAG floor is enforced
 by a test in every app that consumes the tokens.
 
